@@ -1,0 +1,90 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block page_title %}Audit Logs{% endblock %}
+{% block title %}Audit Logs - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">System Audit Logs</h5>
+        <button class="btn btn-sm btn-secondary" onclick="location.reload()">
+            <i class="fas fa-sync"></i> Refresh
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            Showing last 1000 log entries. Logs are stored in <code>logs/django.log</code>
+        </div>
+        <pre style="background-color: #f8f9fa; padding: 1.5rem; border-radius: 0.5rem; max-height: 600px; overflow-y: auto;">{{ logs }}</pre>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Log Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="stat-box">
+                            <div class="stat-label">Total Entries</div>
+                            <div class="stat-value">{{ logs|length }}</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-box">
+                            <div class="stat-label">Last Updated</div>
+                            <div class="stat-value">Just now</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-box">
+                            <div class="stat-label">Log File</div>
+                            <div class="stat-value">logs/django.log</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-box">
+                            <div class="stat-label">Status</div>
+                            <div class="stat-value">
+                                <span class="badge bg-success">Active</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    pre {
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+        line-height: 1.5;
+    }
+
+    .stat-box {
+        background-color: #f8f9fa;
+        padding: 1.25rem;
+        border-radius: 0.5rem;
+        border-left: 3px solid #667eea;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #2d3748;
+        word-break: break-all;
+    }
+</style>
+{% endblock %}

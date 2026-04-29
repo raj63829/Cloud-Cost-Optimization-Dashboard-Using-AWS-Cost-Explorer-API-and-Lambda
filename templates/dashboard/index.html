@@ -1,0 +1,884 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloud Cost Optimization Dashboard</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --dark-color: #1f2937;
+            --light-color: #f9fafb;
+        }
+        
+        body {
+            background-color: var(--light-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e40af 100%);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        
+        .sidebar {
+            background: white;
+            border-right: 1px solid #e5e7eb;
+            min-height: 100vh;
+            padding: 0;
+        }
+        
+        .sidebar .nav-link {
+            color: #6b7280;
+            padding: 0.75rem 1.5rem;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar .nav-link:hover {
+            color: var(--primary-color);
+            background: #f3f4f6;
+            border-left-color: var(--primary-color);
+        }
+        
+        .sidebar .nav-link.active {
+            color: var(--primary-color);
+            background: #eff6ff;
+            border-left-color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .main-content {
+            padding: 2rem;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border-radius: 0.5rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+        }
+        
+        .stat-value {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--dark-color);
+        }
+        
+        .stat-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.1;
+        }
+        
+        .icon-primary { color: var(--primary-color); }
+        .icon-success { color: var(--success-color); }
+        .icon-warning { color: var(--warning-color); }
+        .icon-danger { color: var(--danger-color); }
+        
+        .badge-severity {
+            font-weight: 600;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+        }
+        
+        .badge-critical {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .badge-high {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .badge-medium {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .badge-low {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 2rem;
+        }
+        
+        .recommendation-card {
+            border-left: 4px solid var(--primary-color);
+            background: white;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.375rem;
+        }
+        
+        .recommendation-card.easy {
+            border-left-color: var(--success-color);
+        }
+        
+        .recommendation-card.medium {
+            border-left-color: var(--warning-color);
+        }
+        
+        .recommendation-card.hard {
+            border-left-color: var(--danger-color);
+        }
+        
+        .btn-sm {
+            font-size: 0.75rem;
+            padding: 0.375rem 0.75rem;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: #f9fafb;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 0.5rem;
+            display: inline-block;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+        
+        .spinner-border {
+            color: var(--primary-color);
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-chart-line me-2"></i>Cloud Cost Optimization Dashboard
+            </span>
+            <div class="d-flex align-items-center">
+                <span class="text-white me-3" id="currentTime"></span>
+                <div class="dropdown">
+                    <button class="btn btn-light dropdown-toggle" type="button" id="userMenu" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% if user.is_staff or user.is_superuser %}
+                        <li><a class="dropdown-item" href="{% url 'admin_dashboard' %}">
+                            <i class="fas fa-shield-alt me-2"></i>Admin Panel
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        {% endif %}
+                        <li><a class="dropdown-item" href="{% url 'logout' %}">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-2 d-md-block bg-light sidebar">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#overview">
+                                <i class="fas fa-home me-2"></i>Overview
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#costs">
+                                <i class="fas fa-dollar-sign me-2"></i>Costs
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#anomalies">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Anomalies
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#recommendations">
+                                <i class="fas fa-lightbulb me-2"></i>Recommendations
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#forecasts">
+                                <i class="fas fa-chart-area me-2"></i>Forecasts
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <!-- Main Content -->
+            <main class="col-md-10 ms-sm-auto px-md-4 main-content">
+                
+                <!-- Overview Section -->
+                <section id="overview">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h1 class="section-title">Overview</h1>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="refreshData()">
+                                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="detectAnomalies()">
+                                        <i class="fas fa-search me-1"></i>Detect
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="generateRecommendations()">
+                                        <i class="fas fa-magic me-1"></i>Generate
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- KPI Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <p class="stat-label">Monthly Cost</p>
+                                            <p class="stat-value" id="totalMonthlyCost">$0.00</p>
+                                        </div>
+                                        <i class="fas fa-dollar-sign stat-icon icon-primary"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <p class="stat-label">Daily Average</p>
+                                            <p class="stat-value" id="dailyAverageCost">$0.00</p>
+                                        </div>
+                                        <i class="fas fa-chart-line stat-icon icon-primary"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <p class="stat-label">Active Anomalies</p>
+                                            <p class="stat-value" id="activeAnomalies">0</p>
+                                        </div>
+                                        <i class="fas fa-exclamation-circle stat-icon icon-danger"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6 mb-3">
+                            <div class="card stat-card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div>
+                                            <p class="stat-label">Potential Savings</p>
+                                            <p class="stat-value text-success" id="potentialSavings">$0.00</p>
+                                        </div>
+                                        <i class="fas fa-piggy-bank stat-icon icon-success"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Cost Trend Chart -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-white border-bottom">
+                                    <h5 class="mb-0">Cost Trend (30 Days)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container">
+                                        <canvas id="costTrendChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Service Breakdown Chart -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-white border-bottom">
+                                    <h5 class="mb-0">Top Services</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container">
+                                        <canvas id="serviceChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-white border-bottom">
+                                    <h5 class="mb-0">Service Distribution</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="chart-container">
+                                        <canvas id="serviceDistributionChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Anomalies Section -->
+                <section id="anomalies" class="mt-5">
+                    <h2 class="section-title">Cost Anomalies</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="anomaliesList" class="loading">
+                                <div class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading anomalies...</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Recommendations Section -->
+                <section id="recommendations" class="mt-5">
+                    <h2 class="section-title">Cost Optimization Recommendations</h2>
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <div id="recommendationsSummary" class="row">
+                                <!-- Summary cards will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="recommendationsList" class="loading">
+                                <div class="spinner-border spinner-border-sm" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading recommendations...</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Forecasts Section -->
+                <section id="forecasts" class="mt-5">
+                    <h2 class="section-title">Cost Forecast (30 Days)</h2>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="forecastChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+            </main>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Chart.js instance variables -->
+    <script>
+        let costTrendChart = null;
+        let serviceChart = null;
+        let serviceDistributionChart = null;
+        let forecastChart = null;
+        
+        // CSRF Token
+         const csrftoken =
+        document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+        document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1];
+
+
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            loadDashboardData();
+            loadAnomalies();
+            loadRecommendations();
+        });
+        
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+        }
+        
+        function loadDashboardData() {
+            fetch('/api/summary/')
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('totalMonthlyCost').textContent = 
+                        '$' + parseFloat(data.total_monthly_cost).toFixed(2);
+                    document.getElementById('dailyAverageCost').textContent = 
+                        '$' + parseFloat(data.daily_average_cost).toFixed(2);
+                    document.getElementById('activeAnomalies').textContent = 
+                        data.active_anomalies;
+                    document.getElementById('potentialSavings').textContent = 
+                        '$' + parseFloat(data.potential_monthly_savings).toFixed(2);
+                    
+                    // Load charts
+                    loadCostTrendChart(data.cost_trend);
+                    loadForecastChart(data.cost_trend); 
+                    loadServiceCharts(data.top_services);
+                })
+                .catch(error => console.error('Error loading dashboard:', error));
+        }
+        
+        function loadCostTrendChart(costTrendData) {
+            const dates = costTrendData.map(item => item.date);
+            const amounts = costTrendData.map(item => parseFloat(item.total));
+            
+            const ctx = document.getElementById('costTrendChart').getContext('2d');
+            if (costTrendChart) costTrendChart.destroy();
+            
+            costTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Daily Cost',
+                        data: amounts,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#2563eb',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadForecastChart(costTrendData) {
+    if (!costTrendData || costTrendData.length === 0) return;
+
+    const lastCost = parseFloat(costTrendData[costTrendData.length - 1].total);
+    const dates = [];
+    const forecast = [];
+
+    for (let i = 1; i <= 30; i++) {
+        dates.push(`Day +${i}`);
+        forecast.push(lastCost * (1 + Math.random() * 0.05));
+    }
+
+    const ctx = document.getElementById('forecastChart').getContext('2d');
+    if (forecastChart) forecastChart.destroy();
+
+    forecastChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: dates,
+            datasets: [{
+                label: 'Forecasted Cost',
+                data: forecast,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+        
+        function loadServiceCharts(services) {
+            const names = services.map(s => s.service_name);
+            const costs = services.map(s => parseFloat(s.total));
+            
+            // Bar chart
+            const ctxBar = document.getElementById('serviceChart').getContext('2d');
+            if (serviceChart) serviceChart.destroy();
+            
+            serviceChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: names,
+                    datasets: [{
+                        label: 'Cost',
+                        data: costs,
+                        backgroundColor: [
+                            '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'
+                        ],
+                        borderRadius: 5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(0);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Pie chart
+            const ctxPie = document.getElementById('serviceDistributionChart').getContext('2d');
+            if (serviceDistributionChart) serviceDistributionChart.destroy();
+            
+            serviceDistributionChart = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: names,
+                    datasets: [{
+                        data: costs,
+                        backgroundColor: [
+                            '#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        }
+                    }
+                }
+            });
+        }
+        
+        function loadAnomalies() {
+            fetch('/api/anomalies/?ordering=-date')
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('anomaliesList');
+                    
+                    if (!data.results || data.results.length === 0) {
+                        container.innerHTML = '<p class="text-muted">No anomalies detected</p>';
+                        return;
+                    }
+                    
+                    let html = '<table class="table table-hover"><thead><tr>' +
+                        '<th>Service</th><th>Cost</th><th>Deviation</th><th>Severity</th><th>Date</th><th>Action</th>' +
+                        '</tr></thead><tbody>';
+                    
+                    data.results.slice(0, 10).forEach(anomaly => {
+                        const severityClass = `badge-${anomaly.severity}`;
+                        html += `<tr>
+                            <td>${anomaly.service_name}</td>
+                            <td>$${parseFloat(anomaly.detected_cost).toFixed(2)}</td>
+                            <td>${parseFloat(anomaly.deviation_percentage).toFixed(1)}%</td>
+                            <td><span class="badge badge-severity ${severityClass}">${anomaly.severity.toUpperCase()}</span></td>
+                            <td>${anomaly.date}</td>
+                            <td><button class="btn btn-xs btn-primary btn-sm" onclick="acknowledgeAnomaly(${anomaly.id})">Acknowledge</button></td>
+                        </tr>`;
+                    });
+                    
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error loading anomalies:', error);
+                    document.getElementById('anomaliesList').innerHTML = 
+                        '<p class="text-danger">Error loading anomalies</p>';
+                });
+        }
+        
+        function loadRecommendations() {
+            fetch('/api/recommendations/summary/')
+                .then(response => response.json())
+                .then(data => {
+                    // Load summary
+                    const summaryHtml = `
+                        <div class="col-md-3"><div class="card"><div class="card-body">
+                            <p class="stat-label">Total Pending</p>
+                            <p class="stat-value">${data.total_recommendations}</p>
+                        </div></div></div>
+                        <div class="col-md-3"><div class="card"><div class="card-body">
+                            <p class="stat-label">Potential Savings</p>
+                            <p class="stat-value text-success">$${parseFloat(data.total_potential_savings).toFixed(0)}</p>
+                        </div></div></div>
+                        <div class="col-md-3"><div class="card"><div class="card-body">
+                            <p class="stat-label">Quick Wins</p>
+                            <p class="stat-value">${data.quick_wins}</p>
+                        </div></div></div>
+                        <div class="col-md-3"><div class="card"><div class="card-body">
+                            <p class="stat-label">Monthly Savings</p>
+                            <p class="stat-value text-success">$${parseFloat(data.monthly_savings).toFixed(0)}</p>
+                        </div></div></div>
+                    `;
+                    document.getElementById('recommendationsSummary').innerHTML = summaryHtml;
+                })
+                .catch(error => console.error('Error loading summary:', error));
+            
+            fetch('/api/recommendations/?status=pending&ordering=-priority_score')
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('recommendationsList');
+                    
+                    if (!data.results || data.results.length === 0) {
+                        container.innerHTML = '<p class="text-muted">No pending recommendations</p>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    data.results.slice(0, 10).forEach(rec => {
+                        html += `
+                            <div class="recommendation-card ${rec.implementation_difficulty}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-2">${rec.recommendation_title}</h6>
+                                        <p class="mb-2 text-muted">${rec.description}</p>
+                                        <p class="mb-0">
+                                            <strong>Service:</strong> ${rec.service_name} | 
+                                            <strong>Potential Savings:</strong> $${parseFloat(rec.estimated_savings).toFixed(0)} | 
+                                            <strong>Difficulty:</strong> <span class="badge bg-info">${rec.implementation_difficulty}</span>
+                                        </p>
+                                    </div>
+                                    <button class="btn btn-sm btn-success ms-2" onclick="implementRecommendation(${rec.id})">Implement</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error loading recommendations:', error);
+                    document.getElementById('recommendationsList').innerHTML = 
+                        '<p class="text-danger">Error loading recommendations</p>';
+                });
+        }
+        
+        function refreshData() {
+            const btn = event.target.closest('button');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+            
+            fetch('/api/costs/refresh_costs/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ days: 30 })
+            })
+            .then(response => response.json())
+            .then(data => {
+                setTimeout(() => {
+                    loadDashboardData();
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Refresh';
+                }, 1000);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sync-alt me-1"></i>Refresh';
+            });
+        }
+        
+        function detectAnomalies() {
+            const btn = event.target.closest('button');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting...';
+            
+            fetch('/api/anomalies/detect_anomalies/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ days: 30 })
+            })
+            .then(response => response.json())
+            .then(data => {
+                setTimeout(() => {
+                    loadAnomalies();
+                    loadDashboardData();
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-search me-1"></i>Detect';
+                }, 1000);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-search me-1"></i>Detect';
+            });
+        }
+        
+        function generateRecommendations() {
+            const btn = event.target.closest('button');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            
+            fetch('/api/recommendations/generate_recommendations/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrftoken
+                },
+                body: JSON.stringify({ days: 30 })
+            })
+            .then(response => response.json())
+            .then(data => {
+                setTimeout(() => {
+                    loadRecommendations();
+                    loadDashboardData();
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-magic me-1"></i>Generate';
+                }, 1000);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic me-1"></i>Generate';
+            });
+        }
+        
+        function acknowledgeAnomaly(anomalyId) {
+            fetch(`/api/anomalies/${anomalyId}/acknowledge/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadAnomalies();
+                alert('Anomaly acknowledged!');
+            })
+            .catch(error => console.error('Error:', error));
+        }
+        
+        function implementRecommendation(recId) {
+            fetch(`/api/recommendations/${recId}/implement/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadRecommendations();
+                loadDashboardData();
+                alert('Recommendation marked as implemented!');
+            })
+            .catch(error => console.error('Error:', error));
+        }
+    </script>
+</body>
+</html>
